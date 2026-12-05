@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>HABITS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, disciplined, a little stoic — "not perfect, still standing"
+   IDEA: a monthly habit ledger: one square per habit per day, the month read at a glance
+   PICTURE: the habit matrix itself, with the month's progress ring and trend line beside it
+   COLOUR and TYPE: pure black, off-white ink, grey squares, one warm gold for today; Inter + Noto Sans KR
+   LAYOUT: matrix first, stat cards under it; phone shows "오늘" checklist on top */
+:root{color-scheme:dark;--bg:#000;--card:#0c0c0d;--line:#1d1d20;--ink:#ededed;--dim:#7b7b82;--sq:#1c1c1f;--on:#e9e9ea;--gold:#e8b45a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:1240px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{font-weight:700;letter-spacing:.32em;font-size:13px}
+.brand small{display:block;letter-spacing:.02em;font-weight:500;color:var(--dim);font-size:12px;margin-top:2px}
+.month{display:flex;align-items:center;gap:6px}
+.month b{font-size:20px;font-weight:600;min-width:120px;text-align:center;white-space:nowrap}
+.nb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.nb:focus-visible,.cell:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.h b{font-size:15px;font-weight:600}.h span{font-size:11px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+/* today */
+#today{display:none;margin-bottom:12px}
+.tlist{display:grid;gap:8px}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#111113;border:0;text-align:left;width:100%;min-height:52px}
+.tbox{width:26px;height:26px;border-radius:8px;background:var(--sq);flex:none;display:grid;place-items:center}
+.trow.done .tbox{background:var(--on)}.trow.done .tbox::after{content:"";width:6px;height:6px;border-radius:50%;background:#000}
+.trow.done .tn{color:var(--dim);text-decoration:line-through}
+/* matrix */
+.mx{overflow-x:auto;scrollbar-width:thin}
+table{border-collapse:separate;border-spacing:0}
+th,td{padding:0}
+.hn{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;padding-right:14px;white-space:nowrap;font-size:14px;font-weight:500;min-width:150px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.dh{width:32px;text-align:center;font-size:10px;color:var(--dim);font-weight:500;padding-bottom:6px}
+.dh i{display:block;font-style:normal;font-size:14px;color:var(--ink);font-weight:500;margin-top:2px}
+.dh.today i{color:var(--gold)}
+.cell{width:26px;height:26px;margin:4px 3px;border-radius:7px;border:0;background:var(--sq);display:grid;place-items:center;padding:0;transition:background .15s,transform .1s}
+.cell:active{transform:scale(.9)}
+.cell.on{background:var(--on)}.cell.on::after{content:"";width:5px;height:5px;border-radius:50%;background:#000}
+.cell.today{box-shadow:0 0 0 1.5px var(--gold)}
+.cell.future{opacity:.35;cursor:default}
+.hn button{background:none;border:0;padding:0;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pct{font-size:12px;color:var(--dim);padding-left:10px;white-space:nowrap;text-align:right}
+.add{margin-top:12px;display:flex;gap:8px}
+.add input{flex:1;min-height:44px;font-size:16px;background:#111113;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:0 14px}
+.add button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--on);color:#000;font-weight:600}
+/* stats */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin-top:12px}
+.c4{grid-column:span 4}.c8{grid-column:span 8}.c6{grid-column:span 6}
+.ring{display:flex;align-items:center;gap:18px}
+.ring svg{width:120px;height:120px;flex:none}
+.big{font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px;color:var(--dim)}.kv b{color:var(--ink);font-weight:600;text-align:right}
+.fig{position:relative;height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:11px;color:var(--dim)}
+.bar i{display:block;width:100%;max-width:46px;border-radius:8px 8px 4px 4px;background:#3a3a3e}
+.bar.now i{background:var(--gold)}
+.top{display:grid;gap:10px}
+.trk{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:baseline;font-size:15px}
+.trk em{font-style:normal;color:var(--dim);font-size:13px}.trk span{color:var(--dim);font-size:13px;white-space:nowrap}.trk b{font-weight:600;white-space:nowrap}
+.foot{margin-top:18px;font-size:12px;color:var(--dim);text-align:center}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.sheet .card{width:min(520px,100%);border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.sheet input{width:100%;min-height:44px;font-size:16px;background:#111113;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:0 14px;margin:8px 0 12px}
+.row2{display:flex;gap:8px}.row2 button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#111113}
+.row2 .del{color:#ff7b7b}.row2 .ok{background:var(--on);color:#000;border:0;font-weight:600}
+#splash{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center;transition:opacity .6s ease}#splash img{width:min(92vw,900px);height:auto}#splash.hide{opacity:0;pointer-events:none}
+@media(max-width:900px){.c4,.c8,.c6{grid-column:span 12}}
+@media(max-width:600px){#today{display:block}.brand small{display:none}.brand{font-size:12px;letter-spacing:.22em}.month b{white-space:nowrap}.nb{width:36px;height:36px}.big{font-size:34px}.month b{font-size:17px;min-width:96px}.hn{min-width:112px;max-width:130px;font-size:13px}.ring svg{width:100px;height:100px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="thumb.png" alt=""></div>
+<div class="app">
+  <header>
+    <div class="brand">HABITS<small>완벽하지 않아도, 계속 서 있기</small></div>
+    <div class="month"><button class="nb" id="prev" aria-label="이전 달">‹</button><b id="mlabel"></b><button class="nb" id="next" aria-label="다음 달">›</button></div>
+  </header>
+
+  <section class="card" id="today">
+    <div class="h"><b>오늘</b><span id="tlabel"></span></div>
+    <div class="tlist" id="tlist"></div>
+  </section>
+
+  <section class="card">
+    <div class="h"><b>습관 매트릭스</b><span id="mxlabel"></span></div>
+    <div class="mx"><table id="mx" aria-label="습관별 날짜 체크표"></table></div>
+    <form class="add" id="addf"><input id="newh" maxlength="30" placeholder="새 습관 추가 (예: 아침 7시 기상)" aria-label="새 습관"><button>추가</button></form>
+  </section>
+
+  <div class="grid">
+    <section class="card c4">
+      <div class="h"><b>이번 달 진행</b><span id="m2"></span></div>
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#1d1d20" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#e9e9ea" stroke-width="10" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 400"/></svg>
+        <div><div class="big" id="mp">0%</div><div style="color:var(--dim);font-size:13px;margin-top:4px">지금까지 지난 날 기준</div></div>
+      </div>
+      <div class="kv" style="margin-top:14px">
+        <span>오늘</span><b id="kToday">0/0</b>
+        <span>체크한 칸</span><b id="kDone">0</b>
+        <span>연속 기록 (하루 50% 이상)</span><b id="kStreak">0일</b>
+        <span>가장 좋았던 날</span><b id="kBest">-</b>
+      </div>
+    </section>
+    <section class="card c8">
+      <div class="h"><b>꾸준함 추이</b><span>일별 달성률</span></div>
+      <div class="fig"><svg id="trend" aria-label="일별 달성률 꺾은선"></svg></div>
+    </section>
+    <section class="card c6">
+      <div class="h"><b>주간 달성률</b><span id="m3"></span></div>
+      <div class="bars" id="bars"></div>
+    </section>
+    <section class="card c6">
+      <div class="h"><b>잘 지킨 습관</b><span id="m4"></span></div>
+      <div class="top" id="top"></div>
+    </section>
+  </div>
+  <div class="foot" id="sync"></div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="습관 편집">
+  <div class="card">
+    <div class="h"><b>습관 편집</b><span>이름 바꾸기 · 삭제</span></div>
+    <input id="ename" maxlength="30" aria-label="습관 이름">
+    <div class="row2"><button class="del" id="edel">삭제</button><button id="ecancel">취소</button><button class="ok" id="eok">저장</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const pad = (n) => String(n).padStart(2, '0')
+const key = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`
+const DOW = ['일', '월', '화', '수', '목', '금', '토']
+const now = new Date(), TY = now.getFullYear(), TM = now.getMonth(), TD = now.getDate(), TODAY = key(TY, TM, TD)
+let vy = TY, vm = TM
+
+// state: habits [{id,name,since}], done {"YYYY-MM-DD": [ids]}
+let S = { habits: [], done: {} }
+const DEFAULTS = ['아침 7시 기상', '공부 3시간', '운동 (헬스)', '볼 마스터리', '책 30분', '물 2L', '밤 11시 취침']
+try { const l = JSON.parse(localStorage.getItem('habit-matrix') || 'null'); if (l && l.habits) S = l } catch {}
+if (!S.habits.length) S.habits = DEFAULTS.map((n, i) => ({ id: 'h' + (i + 1), name: n, since: key(TY, TM, 1) }))
+function save() {
+  try { localStorage.setItem('habit-matrix', JSON.stringify(S)) } catch {}
+}
+const daysIn = (y, m) => new Date(y, m + 1, 0).getDate()
+const isDone = (k, id) => (S.done[k] || []).includes(id)
+function toggle(k, id) {
+  const a = new Set(S.done[k] || [])
+  a.has(id) ? a.delete(id) : a.add(id)
+  if (a.size) S.done[k] = [...a]; else delete S.done[k]
+  save(); render()
+}
+const active = (h, k) => !h.since || k >= h.since
+
+/* ---------------- numbers for the shown month */
+function stats() {
+  const n = daysIn(vy, vm)
+  const past = vy < TY || (vy === TY && vm < TM) ? n : vy === TY && vm === TM ? TD : 0
+  const daily = []
+  let done = 0, poss = 0
+  for (let d = 1; d <= n; d++) {
+    const k = key(vy, vm, d), hs = S.habits.filter((h) => active(h, k))
+    const c = hs.filter((h) => isDone(k, h.id)).length
+    daily.push(d <= past && hs.length ? c / hs.length : null)
+    if (d <= past) { done += c; poss += hs.length }
+  }
+  const per = S.habits.map((h) => {
+    let c = 0, p = 0
+    for (let d = 1; d <= past; d++) { const k = key(vy, vm, d); if (!active(h, k)) continue; p++; if (isDone(k, h.id)) c++ }
+    return { h, c, p, r: p ? c / p : 0 }
+  })
+  const weeks = []
+  for (let d = 1; d <= n; d += 7) {
+    const sl = daily.slice(d - 1, d + 6).filter((v) => v !== null)
+    weeks.push({ label: `${d}–${Math.min(n, d + 6)}일`, v: sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null, now: vy === TY && vm === TM && TD >= d && TD <= d + 6 })
+  }
+  return { n, past, daily, done, poss, per, weeks }
+}
+
+/* ---------------- render */
+function render() {
+  const st = stats(), mname = `${vy}년 ${vm + 1}월`
+  $('mlabel').textContent = mname
+  for (const id of ['m2', 'm3', 'm4']) $(id).textContent = `${vm + 1}월`
+  $('mxlabel').textContent = vy === TY && vm === TM ? `오늘 ${TD}일` : mname
+  // today list (phone)
+  const th = S.habits.filter((h) => active(h, TODAY))
+  $('tlabel').textContent = `${TM + 1}월 ${TD}일 (${DOW[now.getDay()]}) · ${th.filter((h) => isDone(TODAY, h.id)).length}/${th.length}`
+  $('tlist').innerHTML = th.map((h) => `<button class="trow ${isDone(TODAY, h.id) ? 'done' : ''}" data-t="${h.id}"><span class="tbox"></span><span class="tn">${esc(h.name)}</span></button>`).join('')
+  // matrix
+  let head = '<thead><tr><th class="hn" style="font-size:11px;color:var(--dim);font-weight:500">습관</th>'
+  for (let d = 1; d <= st.n; d++) { const dw = new Date(vy, vm, d).getDay(); head += `<th class="dh ${key(vy, vm, d) === TODAY ? 'today' : ''}">${DOW[dw]}<i>${d}</i></th>` }
+  head += '<th class="dh">%</th></tr></thead>'
+  let body = '<tbody>'
+  st.per.forEach(({ h, r, p }) => {
+    body += `<tr><td class="hn"><button data-e="${h.id}" title="이름 바꾸기·삭제">${esc(h.name)}</button></td>`
+    for (let d = 1; d <= st.n; d++) {
+      const k = key(vy, vm, d), fut = k > TODAY, on = isDone(k, h.id), act = active(h, k)
+      body += `<td><button class="cell ${on ? 'on' : ''} ${k === TODAY ? 'today' : ''} ${fut || !act ? 'future' : ''}" data-k="${k}" data-h="${h.id}" ${fut || !act ? 'disabled' : ''} aria-label="${esc(h.name)} ${d}일 ${on ? '완료' : '미완료'}"></button></td>`
+    }
+    body += `<td class="pct">${p ? Math.round(r * 100) + '%' : '-'}</td></tr>`
+  })
+  $('mx').innerHTML = head + body + '</tbody>'
+  // ring + numbers
+  const mp = st.poss ? st.done / st.poss : 0
+  $('mp').textContent = Math.round(mp * 100) + '%'
+  $('arc').setAttribute('stroke-dasharray', `${(mp * 314.16).toFixed(1)} 400`)
+  $('kToday').textContent = `${th.filter((h) => isDone(TODAY, h.id)).length}/${th.length}`
+  $('kDone').textContent = `${st.done}칸`
+  let streak = 0
+  for (let i = 0; i < 400; i++) { const d = new Date(TY, TM, TD - i), k = key(d.getFullYear(), d.getMonth(), d.getDate()); const hs = S.habits.filter((h) => active(h, k)); if (!hs.length) break; const r = hs.filter((h) => isDone(k, h.id)).length / hs.length; if (r >= 0.5) streak++; else if (i > 0) break }
+  $('kStreak').textContent = streak + '일'
+  const bi = st.daily.reduce((b, v, i) => (v !== null && (b < 0 || v > st.daily[b]) ? i : b), -1)
+  $('kBest').textContent = bi >= 0 && st.daily[bi] > 0 ? `${vm + 1}/${bi + 1} · ${Math.round(st.daily[bi] * 100)}%` : '-'
+  // weekly bars
+  $('bars').innerHTML = st.weeks.map((w) => `<div class="bar ${w.now ? 'now' : ''}"><b style="color:var(--ink);font-weight:600">${w.v === null ? '-' : Math.round(w.v * 100) + '%'}</b><i style="height:${w.v === null ? 4 : Math.max(4, w.v * 100)}%"></i>${w.label}</div>`).join('')
+  // top habits
+  const tops = [...st.per].filter((x) => x.p).sort((a, b) => b.r - a.r || b.c - a.c).slice(0, 5)
+  $('top').innerHTML = tops.length ? tops.map((x, i) => `<div class="trk"><em>${pad(i + 1)}</em><span style="color:var(--ink);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.h.name)}</span><span>${x.c}/${x.p}</span><b>${Math.round(x.r * 100)}%</b></div>`).join('') : '<div style="color:var(--dim);font-size:13px">아직 지난 날이 없어요. 오늘부터 체크해 보세요.</div>'
+  drawTrend(st)
+}
+const trend = $('trend')
+let lastSt = null
+function drawTrend(st) {
+  lastSt = st
+  const W = trend.clientWidth, H = trend.clientHeight
+  if (!W || !H) return
+  const pl = 40, pr = 8, pt = 10, pb = 22, n = st.n
+  const x = (i) => pl + (i / Math.max(1, n - 1)) * (W - pl - pr), y = (v) => pt + (1 - v) * (H - pt - pb)
+  let s = ''
+  for (const g of [0, 0.5, 1]) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(g)}" y2="${y(g)}" stroke="#1d1d20"/><text x="${pl - 6}" y="${y(g) + 4}" fill="#7b7b82" font-size="10" text-anchor="end">${g * 100}%</text>`
+  const step = W < 520 ? 7 : 5
+  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 6}" fill="#7b7b82" font-size="10" text-anchor="middle">${i + 1}</text>`
+  const pts = st.daily.map((v, i) => (v === null ? null : [x(i), y(v)])).filter(Boolean)
+  if (pts.length) {
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')
+    s += `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)} ${y(0)} L${pts[0][0].toFixed(1)} ${y(0)} Z" fill="rgba(233,233,234,.06)"/>`
+    s += `<path d="${d}" fill="none" stroke="#e9e9ea" stroke-width="2" stroke-linejoin="round"/>`
+    const lp = pts[pts.length - 1]
+    s += `<circle cx="${lp[0]}" cy="${lp[1]}" r="4" fill="#e8b45a"/>`
+  } else s += `<text x="${W / 2}" y="${H / 2}" fill="#7b7b82" font-size="12" text-anchor="middle">체크하면 여기에 추이가 그려져요</text>`
+  trend.innerHTML = s
+}
+const ro = new ResizeObserver(() => lastSt && drawTrend(lastSt)); ro.observe(trend)
+
+/* ---------------- events */
+$('mx').addEventListener('click', (e) => {
+  const c = e.target.closest('.cell'); if (c && !c.disabled) { toggle(c.dataset.k, c.dataset.h); return }
+  const ed = e.target.closest('[data-e]'); if (ed) openEdit(ed.dataset.e)
+})
+$('tlist').addEventListener('click', (e) => { const t = e.target.closest('[data-t]'); if (t) toggle(TODAY, t.dataset.t) })
+$('prev').addEventListener('click', () => { vm--; if (vm < 0) { vm = 11; vy-- } render() })
+$('next').addEventListener('click', () => { vm++; if (vm > 11) { vm = 0; vy++ } render() })
+$('addf').addEventListener('submit', (e) => {
+  e.preventDefault(); const n = $('newh').value.trim(); if (!n) return
+  S.habits.push({ id: 'h' + Date.now().toString(36), name: n, since: key(vy, vm, 1) < TODAY ? key(TY, TM, 1) : key(vy, vm, 1) })
+  $('newh').value = ''; save(); render()
+})
+let editing = null
+function openEdit(id) { editing = id; $('ename').value = S.habits.find((h) => h.id === id)?.name || ''; $('sheet').classList.add('open'); $('ename').focus() }
+const closeEdit = () => { editing = null; $('sheet').classList.remove('open') }
+$('ecancel').addEventListener('click', closeEdit)
+$('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeEdit() })
+$('eok').addEventListener('click', () => { const h = S.habits.find((x) => x.id === editing); const n = $('ename').value.trim(); if (h && n) { h.name = n; save(); render() } closeEdit() })
+$('edel').addEventListener('click', () => {
+  if ($('edel').dataset.sure !== '1') { $('edel').dataset.sure = '1'; $('edel').textContent = '한 번 더 누르면 삭제'; setTimeout(() => { $('edel').dataset.sure = ''; $('edel').textContent = '삭제' }, 3000); return }
+  S.habits = S.habits.filter((h) => h.id !== editing); for (const k of Object.keys(S.done)) { S.done[k] = S.done[k].filter((i) => i !== editing); if (!S.done[k].length) delete S.done[k] }
+  $('edel').dataset.sure = ''; $('edel').textContent = '삭제'; save(); render(); closeEdit()
+})
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEdit() })
+
+{ const sp = $('splash'); const hide = () => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 700) }; sp.addEventListener('click', hide); setTimeout(hide, 1400) }
+render()
+// scroll the matrix so today is visible
+{ const t = document.querySelector('.cell.today'); const mx = document.querySelector('.mx'); if (t && mx) mx.scrollLeft = Math.max(0, t.offsetLeft - mx.clientWidth / 2) }
+
+/* ---------------- this phone keeps the records; backup file to move them */
+$('sync').innerHTML = '기록은 이 기기에 저장돼요 · <button id="bk" style="background:none;border:0;color:#e8b45a;text-decoration:underline">백업 파일 저장</button> · <label style="color:#e8b45a;text-decoration:underline;cursor:pointer">불러오기<input type="file" id="rs" accept="application/json,.json" hidden></label>'
+$('bk').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' })
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `habits-backup-${TODAY}.json`; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+})
+$('rs').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0]; if (!f) return
+  try { const v = JSON.parse(await f.text()); if (!Array.isArray(v.habits)) throw 0; S = { habits: v.habits, done: v.done || {} }; save(); render(); alert('불러왔어요') } catch { alert('백업 파일이 아니에요') }
+})
+// offline + installable
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+}
+</script>
+</body>
+</html>
