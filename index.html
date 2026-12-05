@@ -39,7 +39,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .tlist{display:grid;gap:8px}
 .trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#111113;border:0;text-align:left;width:100%;min-height:52px}
 .tbox{width:26px;height:26px;border-radius:8px;background:var(--sq);flex:none;display:grid;place-items:center}
-.trow.done .tbox{background:var(--on)}.trow.done .tbox::after{content:"";width:6px;height:6px;border-radius:50%;background:#000}
+.trow.done .tbox{background:var(--on);box-shadow:0 0 12px rgba(233,233,234,.25)}
 .trow.done .tn{color:var(--dim);text-decoration:line-through}
 /* matrix */
 .mx{overflow-x:auto;scrollbar-width:thin}
@@ -51,7 +51,7 @@ th,td{padding:0}
 .dh.today i{color:var(--gold)}
 .cell{width:26px;height:26px;margin:4px 3px;border-radius:7px;border:0;background:var(--sq);display:grid;place-items:center;padding:0;transition:background .15s,transform .1s}
 .cell:active{transform:scale(.9)}
-.cell.on{background:var(--on)}.cell.on::after{content:"";width:5px;height:5px;border-radius:50%;background:#000}
+.cell.on{background:var(--on);box-shadow:0 0 10px rgba(233,233,234,.18)}
 .cell.today{box-shadow:0 0 0 1.5px var(--gold)}
 .cell.future{opacity:.35;cursor:default}
 .hn button{background:none;border:0;padding:0;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -295,8 +295,9 @@ render()
 { const t = document.querySelector('.cell.today'); const mx = document.querySelector('.mx'); if (t && mx) mx.scrollLeft = Math.max(0, t.offsetLeft - mx.clientWidth / 2) }
 
 /* ---------------- this phone keeps the records; backup file to move them */
-$('sync').innerHTML = '기록은 이 기기에 저장돼요 · <button id="bk" style="background:none;border:0;color:#e8b45a;text-decoration:underline">백업 파일 저장</button> · <label style="color:#e8b45a;text-decoration:underline;cursor:pointer">불러오기<input type="file" id="rs" accept="application/json,.json" hidden></label>'
+$('sync').innerHTML = '기록은 이 기기에 저장돼요 · <button id="bk" style="background:none;border:0;color:#e8b45a;text-decoration:underline">백업 파일 저장</button> · <label style="color:#e8b45a;text-decoration:underline;cursor:pointer">불러오기<input type="file" id="rs" accept="application/json,.json,text/plain,.txt" hidden></label>'
 $('bk').addEventListener('click', () => {
+  if (window.HabitsApp?.share) { window.HabitsApp.share(JSON.stringify(S)); return }
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `habits-backup-${TODAY}.json`; a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
@@ -306,7 +307,7 @@ $('rs').addEventListener('change', async (e) => {
   try { const v = JSON.parse(await f.text()); if (!Array.isArray(v.habits)) throw 0; S = { habits: v.habits, done: v.done || {} }; save(); render(); alert('불러왔어요') } catch { alert('백업 파일이 아니에요') }
 })
 // offline + installable
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 }
 </script>
 </body>
