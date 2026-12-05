@@ -3,6 +3,7 @@ name: Build HABITS Android app
 on:
   push:
     branches: [main]
+    paths-ignore: ['train/**', 'train-android/**', '.github/workflows/train.yml']
   workflow_dispatch:
 
 permissions:
